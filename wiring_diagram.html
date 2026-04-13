@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP32电阻测试 - 硬件连接图</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        h2 {
+            color: #555;
+            margin-top: 30px;
+        }
+        .container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .diagram-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            margin: 30px 0;
+        }
+        .svg-container {
+            flex: 1;
+            min-width: 600px;
+            margin: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .svg-content {
+            width: 100%;
+            max-width: 800px;
+        }
+        .components-list {
+            flex: 1;
+            min-width: 300px;
+            margin: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .highlight {
+            background-color: #e3f2fd;
+            padding: 15px;
+            border-left: 4px solid #2196F3;
+            margin: 20px 0;
+        }
+        .step {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+        }
+        .step h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .return-link {
+            display: block;
+            text-align: center;
+            margin: 30px 0;
+            padding: 10px;
+            background-color: #4CAF50;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            width: 200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .return-link:hover {
+            background-color: #45a049;
+        }
+    </style>
+</head>
+<body>
+    <h1>ESP32电阻测试系统 - 硬件连接图</h1>
+    
+    <div class="container">
+        <h2>硬件连接示意图</h2>
+        <div class="diagram-container">
+            <div class="svg-container">
+                <div class="svg-content">
+                    <svg width="100%" height="650" viewBox="0 0 650 550">
+                    <!-- ESP32开发板 -->
+                    <rect x="50" y="50" width="220" height="200" rx="10" fill="#e0e0e0" stroke="#333" stroke-width="2"/>
+                    <text x="160" y="70" text-anchor="middle" font-weight="bold" font-size="16">ESP32开发板</text>
+                    
+                    <!-- ESP32引脚 -->
+                    <circle cx="270" cy="100" r="6" fill="#333"/>
+                    <text x="285" y="105" font-size="14" font-weight="bold">VIN (5V)</text>
+                    
+                    <circle cx="270" cy="140" r="6" fill="#333"/>
+                    <text x="285" y="145" font-size="14" font-weight="bold">GPIO34</text>
+                    
+                    <circle cx="270" cy="180" r="6" fill="#333"/>
+                    <text x="285" y="185" font-size="14" font-weight="bold">GND</text>
+                    
+                    <!-- 5V电源 -->
+                    <rect x="320" y="50" width="80" height="40" rx="5" fill="#f44336" stroke="#333" stroke-width="2"/>
+                    <text x="360" y="75" text-anchor="middle" fill="white" font-weight="bold" font-size="14">5V电源</text>
+                    
+                    <!-- 参考电阻 -->
+                    <rect x="320" y="110" width="100" height="40" rx="5" fill="#4CAF50" stroke="#333" stroke-width="2"/>
+                    <text x="370" y="135" text-anchor="middle" fill="white" font-weight="bold" font-size="16">10KΩ</text>
+                    <text x="370" y="160" text-anchor="middle" font-size="12">参考电阻</text>
+                    
+                    <!-- 待测电阻 -->
+                    <rect x="320" y="170" width="100" height="40" rx="5" fill="#FF9800" stroke="#333" stroke-width="2"/>
+                    <text x="370" y="195" text-anchor="middle" fill="white" font-weight="bold" font-size="16">Rₓ</text>
+                    <text x="370" y="220" text-anchor="middle" font-size="12">待测电阻</text>
+                    
+                    <!-- ADC分压电阻R1 -->
+                    <rect x="450" y="130" width="60" height="30" rx="5" fill="#9C27B0" stroke="#333" stroke-width="2"/>
+                    <text x="480" y="150" text-anchor="middle" fill="white" font-weight="bold" font-size="12">2KΩ</text>
+                    <text x="480" y="175" text-anchor="middle" font-size="10">分压R1</text>
+                    
+                    <!-- ADC分压电阻R2 -->
+                    <rect x="450" y="180" width="60" height="30" rx="5" fill="#9C27B0" stroke="#333" stroke-width="2"/>
+                    <text x="480" y="200" text-anchor="middle" fill="white" font-weight="bold" font-size="12">3KΩ</text>
+                    <text x="480" y="225" text-anchor="middle" font-size="10">分压R2</text>
+                    
+                    <!-- 连接线 -->
+                    <!-- 5V到参考电阻 -->
+                    <line x1="400" y1="70" x2="400" y2="90" stroke="#333" stroke-width="2"/>
+                    <line x1="400" y1="90" x2="370" y2="90" stroke="#333" stroke-width="2"/>
+                    <line x1="370" y1="90" x2="370" y2="110" stroke="#333" stroke-width="2"/>
+                    
+                    <!-- 参考电阻到待测电阻 -->
+                    <line x1="370" y1="150" x2="370" y2="170" stroke="#333" stroke-width="3"/>
+                    
+                    <!-- 待测电阻到GND -->
+                    <line x1="370" y1="210" x2="370" y2="250" stroke="#333" stroke-width="2"/>
+                    <line x1="370" y1="250" x2="270" y2="250" stroke="#333" stroke-width="2"/>
+                    <line x1="270" y1="250" x2="270" y2="180" stroke="#333" stroke-width="2"/>
+                    
+                    <!-- 中间抽头到分压电阻 -->
+                    <line x1="370" y1="160" x2="420" y2="160" stroke="#2196F3" stroke-width="2"/>
+                    <line x1="420" y1="160" x2="420" y2="145" stroke="#2196F3" stroke-width="2"/>
+                    <line x1="420" y1="145" x2="450" y2="145" stroke="#2196F3" stroke-width="2"/>
+                    
+                    <!-- 分压电阻连接 -->
+                    <line x1="510" y1="145" x2="530" y2="145" stroke="#9C27B0" stroke-width="2"/>
+                    <line x1="530" y1="145" x2="530" y2="195" stroke="#9C27B0" stroke-width="2"/>
+                    <line x1="510" y1="195" x2="530" y2="195" stroke="#9C27B0" stroke-width="2"/>
+                    
+                    <!-- 分压到GPIO34 -->
+                    <line x1="480" y1="160" x2="480" y2="280" stroke="#2196F3" stroke-width="2"/>
+                    <line x1="480" y1="280" x2="300" y2="280" stroke="#2196F3" stroke-width="2"/>
+                    <line x1="300" y1="280" x2="300" y2="140" stroke="#2196F3" stroke-width="2"/>
+                    <line x1="300" y1="140" x2="270" y2="140" stroke="#2196F3" stroke-width="2" marker-end="url(#arrowhead)"/>
+                    
+                    <!-- 分压电阻R2到GND -->
+                    <line x1="480" y1="210" x2="480" y2="300" stroke="#333" stroke-width="2"/>
+                    <line x1="480" y1="300" x2="270" y2="300" stroke="#333" stroke-width="2"/>
+                    <line x1="270" y1="300" x2="270" y2="180" stroke="#333" stroke-width="2"/>
+                    
+                    <!-- VIN连接 -->
+                    <line x1="270" y1="100" x2="310" y2="100" stroke="#f44336" stroke-width="2"/>
+                    <line x1="310" y1="100" x2="310" y2="70" stroke="#f44336" stroke-width="2"/>
+                    <line x1="310" y1="70" x2="320" y2="70" stroke="#f44336" stroke-width="2"/>
+                    
+                    <!-- 箭头标记 -->
+                    <defs>
+                        <marker id="arrowhead" markerWidth="12" markerHeight="8" refX="10" refY="4" orient="auto">
+                            <polygon points="0 0, 12 4, 0 8" fill="#2196F3"/>
+                        </marker>
+                    </defs>
+                    
+                    <!-- 电压标注 -->
+                    <text x="160" y="40" font-size="14" font-weight="bold" fill="#f44336">5V输入</text>
+                    <text x="160" y="230" font-size="14" font-weight="bold" fill="#FF5722">GND</text>
+                    <text x="395" y="165" font-size="12" font-weight="bold" fill="#2196F3">V_out</text>
+                    <text x="540" y="175" font-size="12" font-weight="bold" fill="#9C27B0">ADC</text>
+                    
+                    <!-- 测量原理标注 -->
+                    <text x="200" y="330" font-size="14" font-weight="bold" fill="#673AB7">测量原理：分压法 (5V供电)</text>
+                    <text x="200" y="350" font-size="12" fill="#673AB7">Rₓ = (R_ref × V_actual) / (5V - V_actual)</text>
+                    <text x="200" y="370" font-size="12" fill="#9C27B0">V_actual = V_adc × (R1+R2)/R2 = V_adc × 1.67</text>
+                    </svg>
+                </div>
+            </div>
+            
+            <div class="components-list">
+                <h3>组件清单</h3>
+                <table>
+                    <tr>
+                        <th>组件名称</th>
+                        <th>数量</th>
+                        <th>规格</th>
+                    </tr>
+                    <tr>
+                        <td>ESP32开发板</td>
+                        <td>1</td>
+                        <td>ESP32-WROOM-32</td>
+                    </tr>
+                    <tr>
+                        <td>参考电阻</td>
+                        <td>1</td>
+                        <td>10KΩ ±1%</td>
+                    </tr>
+                    <tr>
+                        <td>ADC分压电阻R1</td>
+                        <td>1</td>
+                        <td>2KΩ ±1%</td>
+                    </tr>
+                    <tr>
+                        <td>ADC分压电阻R2</td>
+                        <td>1</td>
+                        <td>3KΩ ±1%</td>
+                    </tr>
+                    <tr>
+                        <td>待测电阻</td>
+                        <td>1</td>
+                        <td>100Ω - 100KΩ</td>
+                    </tr>
+                    <tr>
+                        <td>面包板</td>
+                        <td>1</td>
+                        <td>通用面包板</td>
+                    </tr>
+                    <tr>
+                        <td>跳线</td>
+                        <td>若干</td>
+                        <td>杜邦线</td>
+                    </tr>
+                    <tr>
+                        <td>5V稳压电源</td>
+                        <td>1</td>
+                        <td>5V/500mA以上</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        
+        <div class="highlight">
+            <h3>测量原理</h3>
+            <p>本系统使用分压法测量电阻值，采用5V供电：</p>
+            <p><strong>分压公式：</strong> Rₓ = (R_ref × V_actual) / (5V - V_actual)</p>
+            <p><strong>ADC电压转换：</strong> V_actual = V_adc × (R1+R2)/R2 = V_adc × 1.67</p>
+            <ul>
+                <li>Rₓ：待测电阻阻值</li>
+                <li>R_ref：参考电阻阻值（10KΩ）</li>
+                <li>V_actual：测量点的实际电压（经过分压还原）</li>
+                <li>V_adc：ADC读取的电压（GPIO34，最大3.3V）</li>
+                <li>R1、R2：ADC保护分压电阻（2KΩ + 3KΩ）</li>
+            </ul>
+            <p><strong>为什么要加ADC分压电阻？</strong></p>
+            <p>ESP32的ADC引脚最大只能承受3.3V电压。当使用5V供电时，测量点电压可能达到5V，直接连接会损坏ESP32。通过2KΩ+3KΩ分压，5V电压会被分压到3V，安全地输入到ADC引脚。</p>
+        </div>
+        
+        <h2>连接步骤</h2>
+        
+        <div class="step">
+            <h3>步骤1：准备组件</h3>
+            <p>确保你已经准备好所有必要的组件：ESP32开发板、10KΩ参考电阻、2KΩ和3KΩ分压电阻、待测电阻、面包板、跳线和5V稳压电源。</p>
+        </div>
+        
+        <div class="step">
+            <h3>步骤2：连接电源</h3>
+            <p>将5V稳压电源的正极连接到ESP32的VIN引脚，负极连接到ESP32的GND引脚。ESP32开发板内部会将5V转换为3.3V供自身使用。</p>
+        </div>
+        
+        <div class="step">
+            <h3>步骤3：连接参考电阻</h3>
+            <p>将10KΩ参考电阻的一端连接到5V电源正极，另一端连接到面包板的某一行。</p>
+        </div>
+        
+        <div class="step">
+            <h3>步骤4：连接待测电阻</h3>
+            <p>将待测电阻的一端连接到参考电阻的另一端（面包板的同一行），另一端连接到GND。</p>
+        </div>
+        
+        <div class="step">
+            <h3>步骤5：连接ADC分压电路</h3>
+            <p>将2KΩ电阻（R1）的一端连接到参考电阻和待测电阻的连接点，另一端连接到3KΩ电阻（R2）。将3KΩ电阻的另一端连接到GND。将R1和R2的连接点连接到ESP32的GPIO34引脚。</p>
+        </div>
+        
+        <div class="step">
+            <h3>步骤6：检查连接</h3>
+            <p>仔细检查所有连接，确保没有短路，极性正确，然后通电测试。</p>
+        </div>
+        
+        <div class="highlight">
+            <h3>注意事项</h3>
+            <ul>
+                <li>确保所有连接牢固，避免接触不良</li>
+                <li><strong>绝对不要将超过3.3V的电压直接连接到ESP32的GPIO引脚，否则会永久损坏芯片</strong></li>
+                <li>ADC分压电阻（2KΩ和3KΩ）必须准确，建议使用1%精度的金属膜电阻</li>
+                <li>参考电阻建议使用1%精度的金属膜电阻，以提高测量精度</li>
+                <li>测量前确保待测电阻没有连接到其他电路</li>
+                <li>5V稳压电源建议使用500mA以上输出能力</li>
+                <li>首次通电前，用万用表检查GPIO34处的电压不应超过3.3V</li>
+            </ul>
+        </div>
+        
+        <a href="index.html" class="return-link">返回主应用</a>
+    </div>
+    
+
+</body>
+</html>

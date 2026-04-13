@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ESP32电阻测试">
+    <meta name="description" content="ESP32电阻测试系统 - 无需电脑，直接在手机上测量电阻值">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%232196F3'/><text x='50' y='60' font-size='40' text-anchor='middle' fill='white' font-family='Arial'>Ω</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' fill='%232196F3'/><text x='90' y='110' font-size='80' text-anchor='middle' fill='white' font-family='Arial'>Ω</text></svg>">
+    <title>ESP32电阻测试</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // 检测是否支持Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(function(registration) {
+                        console.log('Service Worker 注册成功:', registration.scope);
+                    })
+                    .catch(function(error) {
+                        console.log('Service Worker 注册失败:', error);
+                    });
+            });
+        }
+    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 10px;
+            background-color: #f5f5f5;
+            min-height: 100vh;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            font-size: 24px;
+            margin: 10px 0;
+        }
+        .container {
+            background-color: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+        }
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        button {
+            flex: 1;
+            min-width: 140px;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+        #connectBtn {
+            background-color: #4CAF50;
+            color: white;
+        }
+        #connectBtn:hover {
+            background-color: #45a049;
+        }
+        #connectBtn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        #disconnectBtn {
+            background-color: #f44336;
+            color: white;
+        }
+        #disconnectBtn:hover {
+            background-color: #da190b;
+        }
+        #disconnectBtn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .status.connected {
+            background-color: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+        .status.disconnected {
+            background-color: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+        #currentValue {
+            font-size: 32px;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+            color: #2196F3;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 15px;
+        }
+        .instructions {
+            background-color: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 8px;
+        }
+        h2 {
+            color: #555;
+            font-size: 18px;
+            margin-top: 0;
+        }
+        .instructions ol, .instructions ul {
+            padding-left: 20px;
+            margin: 10px 0;
+        }
+        .instructions li {
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+        .instructions a {
+            color: #2196F3;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .instructions a:hover {
+            text-decoration: underline;
+        }
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 20px;
+            }
+            .container {
+                padding: 12px;
+            }
+            #currentValue {
+                font-size: 28px;
+            }
+            .chart-container {
+                height: 250px;
+            }
+            button {
+                padding: 12px 16px;
+                font-size: 15px;
+            }
+        }
+        
+        /* 电脑端样式 */
+        @media (min-width: 768px) {
+            body {
+                max-width: 1000px;
+                margin: 0 auto;
+                padding: 20px;
+            }
+            h1 {
+                font-size: 28px;
+                margin: 20px 0;
+            }
+            .container {
+                padding: 25px;
+                margin-bottom: 20px;
+            }
+            #currentValue {
+                font-size: 40px;
+            }
+            .chart-container {
+                height: 400px;
+            }
+            button {
+                padding: 12px 24px;
+                font-size: 16px;
+            }
+            .controls {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>ESP32电阻测试系统</h1>
+    
+    <div class="container">
+        <h2>设备控制</h2>
+        <div class="controls">
+            <button id="connectBtn">连接设备</button>
+            <button id="disconnectBtn" disabled>断开连接</button>
+        </div>
+        <div id="status" class="status disconnected">
+            状态：未连接
+        </div>
+        
+        <h2>实时数据</h2>
+        <div id="currentValue">
+            当前电阻值：-- Ω
+        </div>
+        
+        <div class="chart-container">
+            <canvas id="dataChart"></canvas>
+        </div>
+    </div>
+    
+    <div class="container instructions">
+        <h2>使用说明</h2>
+        <ol>
+            <li>确保ESP32设备已通电并运行电阻测试代码（5V供电）</li>
+            <li>点击"连接设备"按钮，在弹出的蓝牙设备列表中选择"ESP32电阻测试"</li>
+            <li>连接成功后，系统将开始每秒接收一次电阻测量数据</li>
+            <li>图表将实时显示电阻值的变化趋势</li>
+            <li>测试完成后，点击"断开连接"按钮结束测试</li>
+        </ol>
+        <h3>硬件连接（5V供电）</h3>
+        <p>请按照以下方式连接电阻：</p>
+        <ul>
+            <li>将5V稳压电源连接到ESP32的VIN引脚</li>
+            <li>将待测电阻与10KΩ参考电阻串联</li>
+            <li>串联后的两端分别连接到5V电源正极和GND</li>
+            <li>两个电阻的连接点通过分压电阻（2KΩ+3KΩ）连接到ESP32的GPIO34引脚</li>
+            <li><strong>注意：必须使用分压电阻保护GPIO34，否则会损坏ESP32！</strong></li>
+        </ul>
+        <p><a href="wiring_diagram.html" target="_blank">查看详细硬件连接图</a></p>
+    </div>
+
+    <script>
+        // 全局变量
+        let device = null;
+        let characteristic = null;
+        let chart = null;
+        let dataPoints = [];
+        let timeLabels = [];
+        
+        // 蓝牙服务和特征UUID
+        const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+        const CHARACTERISTIC_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+        
+        // 本地存储键名
+        const STORAGE_KEY = 'esp32_resistor_test_data';
+        const SETTINGS_KEY = 'esp32_resistor_test_settings';
+        
+        // 初始化图表
+        function initChart() {
+            const ctx = document.getElementById('dataChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: timeLabels,
+                    datasets: [{
+                        label: '电阻值 (Ω)',
+                        data: dataPoints,
+                        borderColor: 'rgb(75, 192, 192)',
+                        tension: 0.1,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '电阻值 (Ω)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '时间'
+                            }
+                        }
+                    },
+                    animation: {
+                        duration: 0
+                    }
+                }
+            });
+        }
+        
+        // 更新图表数据
+        function updateChart(value) {
+            const now = new Date();
+            const timeString = now.getHours() + ':' + now.getMinutes() + ':' + now.getSeconds();
+            
+            dataPoints.push(value);
+            timeLabels.push(timeString);
+            
+            // 保持图表显示最近60个数据点
+            if (dataPoints.length > 60) {
+                dataPoints.shift();
+                timeLabels.shift();
+            }
+            
+            chart.update();
+            
+            // 保存数据到本地存储
+            saveToStorage();
+        }
+        
+        // 连接蓝牙设备
+        async function connectDevice() {
+            try {
+                console.log('开始扫描蓝牙设备...');
+                
+                // 请求蓝牙设备
+                device = await navigator.bluetooth.requestDevice({
+                    filters: [{ name: 'ESP32电阻测试' }],
+                    optionalServices: [SERVICE_UUID]
+                });
+                
+                console.log('找到设备:', device.name);
+                
+                // 连接到设备
+                const server = await device.gatt.connect();
+                console.log('已连接到GATT服务器');
+                
+                // 获取服务
+                const service = await server.getPrimaryService(SERVICE_UUID);
+                console.log('已获取服务');
+                
+                // 获取特征
+                characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
+                console.log('已获取特征');
+                
+                // 启用通知
+                await characteristic.startNotifications();
+                console.log('已启用通知');
+                
+                // 监听数据变化
+                characteristic.addEventListener('characteristicvaluechanged', handleData);
+                
+                // 更新UI状态
+                document.getElementById('status').textContent = '状态：已连接';
+                document.getElementById('status').className = 'status connected';
+                document.getElementById('connectBtn').disabled = true;
+                document.getElementById('disconnectBtn').disabled = false;
+                
+            } catch (error) {
+                console.error('连接失败:', error);
+                alert('连接失败，请确保设备已开启并在范围内');
+            }
+        }
+        
+        // 断开蓝牙连接
+        async function disconnectDevice() {
+            if (device && device.gatt.connected) {
+                await device.gatt.disconnect();
+                console.log('已断开连接');
+            }
+            
+            // 更新UI状态
+            document.getElementById('status').textContent = '状态：未连接';
+            document.getElementById('status').className = 'status disconnected';
+            document.getElementById('connectBtn').disabled = false;
+            document.getElementById('disconnectBtn').disabled = true;
+            
+            device = null;
+            characteristic = null;
+        }
+        
+        // 处理接收到的数据
+        function handleData(event) {
+            const value = event.target.value;
+            const data = new TextDecoder().decode(value);
+            
+            console.log('接收到原始数据:', data);
+            
+            // 检查是否为错误信息
+            if (data === 'ERROR:LOW') {
+                document.getElementById('currentValue').textContent = '错误: 电阻值过小或短路';
+                document.getElementById('currentValue').style.color = '#f44336';
+                return;
+            } else if (data === 'ERROR:HIGH') {
+                document.getElementById('currentValue').textContent = '错误: 电阻值过大或开路';
+                document.getElementById('currentValue').style.color = '#f44336';
+                return;
+            }
+            
+            const resistance = parseFloat(data);
+            
+            if (isNaN(resistance)) {
+                console.error('无法解析数据:', data);
+                return;
+            }
+            
+            console.log('接收到数据:', resistance, 'Ω');
+            
+            // 更新当前值显示
+            document.getElementById('currentValue').textContent = `当前电阻值：${resistance.toFixed(2)} Ω`;
+            document.getElementById('currentValue').style.color = '#2196F3';
+            
+            // 更新图表
+            updateChart(resistance);
+        }
+        
+        // 从本地存储加载数据
+        function loadFromStorage() {
+            try {
+                const savedData = localStorage.getItem(STORAGE_KEY);
+                if (savedData) {
+                    const data = JSON.parse(savedData);
+                    if (data.dataPoints && data.timeLabels) {
+                        dataPoints = data.dataPoints;
+                        timeLabels = data.timeLabels;
+                        console.log('从本地存储加载数据:', dataPoints.length, '个数据点');
+                    }
+                }
+            } catch (error) {
+                console.error('加载本地存储失败:', error);
+            }
+        }
+        
+        // 保存数据到本地存储
+        function saveToStorage() {
+            try {
+                const data = {
+                    dataPoints: dataPoints,
+                    timeLabels: timeLabels,
+                    lastUpdated: new Date().toISOString()
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (error) {
+                console.error('保存到本地存储失败:', error);
+            }
+        }
+        
+        // 清除本地存储数据
+        function clearStorage() {
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+                dataPoints = [];
+                timeLabels = [];
+                chart.update();
+                console.log('本地存储已清除');
+            } catch (error) {
+                console.error('清除本地存储失败:', error);
+            }
+        }
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 加载本地存储数据
+            loadFromStorage();
+            
+            initChart();
+            
+            // 绑定按钮事件
+            document.getElementById('connectBtn').addEventListener('click', connectDevice);
+            document.getElementById('disconnectBtn').addEventListener('click', disconnectDevice);
+            
+            // 检查URL参数
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('action') === 'connect') {
+                setTimeout(connectDevice, 1000);
+            }
+        });
+    </script>
+</body>
+</html>
